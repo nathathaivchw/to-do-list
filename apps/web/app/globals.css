@@ -49,38 +49,61 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f5efe3;
+  --foreground: #2f2a22;
+  --card: #fbf7ef;
+  --card-foreground: #2f2a22;
+  --popover: #fbf7ef;
+  --popover-foreground: #2f2a22;
+  --primary: #2f2a22;
+  --primary-foreground: #fffaf0;
+  --secondary: #ebe3d3;
+  --secondary-foreground: #2f2a22;
+  --muted: #ebe3d3;
+  --muted-foreground: #5e564a;
+  --accent: #e4dbc8;
+  --accent-foreground: #2f2a22;
+  --destructive: #a63d22;
+  --border: #e0d5c1;
+  --input: #d8ccb6;
+  --ring: #8fae6b;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --sidebar: #efe8da;
+  --sidebar-foreground: #2f2a22;
+  --sidebar-primary: #2f2a22;
+  --sidebar-primary-foreground: #fffaf0;
+  --sidebar-accent: #ebe3d3;
+  --sidebar-accent-foreground: #2f2a22;
+  --sidebar-border: #e0d5c1;
+  --sidebar-ring: #8fae6b;
+}
+
+/* "World" palette: the cream, sage and honey of the felted-animal direction (design E). */
+@theme {
+  --color-sage: #5b7f4f;
+  --color-sage-soft: #dfe8d3;
+  --color-hill: #8fae6b;
+  --color-honey: #e6b34a;
+  --color-honey-soft: #f6dc9a;
+  --color-sky-soft: #c9dfee;
+  --color-rose-soft: #f2cfc7;
+  --color-clay: #9a4a1c;
+  --animate-bob: bob 2.6s ease-in-out infinite;
+
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
 }
 
 .dark {

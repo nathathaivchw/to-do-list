@@ -1,11 +1,10 @@
 'use client';
 
 import type { DateString, Template } from '@todo/shared';
-import { ClipboardListIcon, XIcon } from 'lucide-react';
+import { ClipboardListIcon, PlusIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCreateTask, useTemplates } from '@/lib/queries';
 import { CategorySelect } from './category-select';
@@ -35,7 +34,11 @@ export function QuickAdd({ today, defaultCategoryId }: Props) {
       title,
       dueDate,
       categoryId,
-      checklist: (template?.steps ?? []).map((text) => ({ id: crypto.randomUUID(), text, done: false })),
+      checklist: (template?.steps ?? []).map((text) => ({
+        id: crypto.randomUUID(),
+        text,
+        done: false,
+      })),
     });
     setTitle('');
     setDueDate(null);
@@ -47,22 +50,34 @@ export function QuickAdd({ today, defaultCategoryId }: Props) {
   return (
     <form
       onSubmit={submit}
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:z-auto md:border-0 md:p-0"
+      className="fixed inset-x-0 bottom-0 z-40 flex flex-col-reverse gap-2 bg-gradient-to-t from-background from-70% to-transparent p-3 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:z-auto md:flex-col md:gap-3 md:rounded-3xl md:border md:bg-none md:bg-background md:p-6 md:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.08)]"
     >
-      <Input
-        ref={input}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="เพิ่มงาน… กด Enter"
-        enterKeyHint="done"
-        maxLength={200}
-        className="h-11 text-base"
-      />
+      <div className="flex items-center gap-2 rounded-full border bg-background p-1.5 pl-5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)] md:rounded-xl md:border-transparent md:bg-muted md:p-0 md:pl-0 md:shadow-none">
+        <label htmlFor="quick-add" className="sr-only">
+          เพิ่มงาน
+        </label>
+        <input
+          id="quick-add"
+          ref={input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="เพิ่มงานใหม่…"
+          enterKeyHint="done"
+          maxLength={200}
+          className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:h-12 md:px-4"
+        />
+        <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full md:hidden" aria-label="เพิ่มงาน">
+          <PlusIcon className="size-5" />
+        </Button>
+      </div>
       <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&>*]:shrink-0">
         <DueDatePicker value={dueDate} onChange={setDueDate} today={today} />
         <CategorySelect value={categoryId} onChange={setCategoryId} />
         <TemplatePicker value={template} onChange={pickTemplate} />
       </div>
+      <Button type="submit" className="hidden h-12 rounded-xl text-base md:inline-flex">
+        เพิ่มงาน
+      </Button>
     </form>
   );
 }
@@ -92,9 +107,7 @@ function TemplatePicker({ value, onChange }: { value: Template | null; onChange:
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-1">
         {templates.length === 0 ? (
-          <p className="p-3 text-sm text-muted-foreground">
-            ยังไม่มี template เปิดงานที่มีขั้นตอนแล้วกด “บันทึกเป็น template”
-          </p>
+          <p className="p-3 text-sm text-muted-foreground">ยังไม่มี template เปิดงานที่มีขั้นตอนแล้วกด “บันทึกเป็น template”</p>
         ) : (
           <ul className="flex flex-col">
             {templates.map((t) => (
@@ -114,7 +127,10 @@ function TemplatePicker({ value, onChange }: { value: Template | null; onChange:
             ))}
           </ul>
         )}
-        <Link href="/templates" className="block border-t px-3 py-2 text-xs text-muted-foreground hover:text-foreground">
+        <Link
+          href="/templates"
+          className="block border-t px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
+        >
           จัดการ template →
         </Link>
       </PopoverContent>

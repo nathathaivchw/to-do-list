@@ -32,5 +32,10 @@ export function dueLabel(dueDate: string, today: string): string {
   if (dueDate === today) return 'วันนี้';
   if (dueDate === addDays(today, 1)) return 'พรุ่งนี้';
   if (dueDate === addDays(today, -1)) return 'เมื่อวาน';
+  if (dueDate < today) return `เลย ${daysBetween(dueDate, today)} วัน`;
   return short.format(new Date(`${dueDate}T00:00:00Z`));
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }

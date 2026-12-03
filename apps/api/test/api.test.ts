@@ -7,17 +7,17 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const PASSWORD = 'test-password';
+const OWNER = { username: 'owner', password: 'test-password' };
 const CRON_SECRET = 'test-cron-secret';
 
 let mongo: MongoMemoryServer;
 let app: INestApplication;
 let cookie: string;
+let claimedOnRegister: string[];
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   Object.assign(process.env, {
-    APP_PASSWORD: PASSWORD,
     JWT_SECRET: 'x'.repeat(32),
     MONGODB_URI: mongo.getUri('todo-test'),
     APP_URL: 'https://todo.test',
@@ -32,8 +32,11 @@ beforeAll(async () => {
   app.use(cookieParser());
   await app.init();
 
-  const login = await request(app.getHttpServer()).post('/api/auth/login').send({ password: PASSWORD });
-  cookie = login.headers['set-cookie'][0].split(';')[0];
+  const { TASK } = await import('../src/models.js');
+  const { getModelToken } = await import('@nestjs/mongoose');
+  await app.get(getModelToken(TASK)).create({ title: 'ก่อนมีบัญชี' });
+  cookie = await register(OWNER);
+  claimedOnRegister = (await http().get('/api/tasks').set('cookie', cookie)).body.map((t: Task) => t.title);
 });
 
 afterAll(async () => {
@@ -42,6 +45,12 @@ afterAll(async () => {
 });
 
 const http = () => request(app.getHttpServer());
+const sessionOf = (res: request.Response) => res.headers['set-cookie'][0].split(';')[0];
+async function register(user: { username: string; password: string }) {
+  const res = await http().post('/api/auth/register').send(user);
+  expect(res.status).toBe(204);
+  return sessionOf(res);
+}
 const authed = {
   get: (url: string) => http().get(url).set('cookie', cookie),
   post: (url: string, body?: object) => http().post(url).set('cookie', cookie).send(body),
@@ -74,6 +83,39 @@ async function createRecurring() {
 describe('auth', () => {
   it('rejects requests without the session cookie', async () => {
     expect((await http().get('/api/tasks')).status).toBe(401);
+  });
+
+  it('gives tasks created before any account to the first account', () => {
+    expect(claimedOnRegister).toEqual(['ก่อนมีบัญชี']);
+  });
+
+  it('logs in with username and password, case-insensitive username', async () => {
+    const res = await http().post('/api/auth/login').send({ username: 'OWNER', password: OWNER.password });
+    expect(res.status).toBe(204);
+    expect((await http().get('/api/auth/me').set('cookie', sessionOf(res))).status).toBe(204);
+  });
+
+  it('rejects a wrong password and an unknown user the same way', async () => {
+    const wrong = await http().post('/api/auth/login').send({ username: 'owner', password: 'nope-nope' });
+    const unknown = await http().post('/api/auth/login').send({ username: 'nobody', password: 'nope-nope' });
+    expect([wrong.status, unknown.status]).toEqual([401, 401]);
+  });
+
+  it('refuses a taken username and a short password', async () => {
+    expect((await http().post('/api/auth/register').send({ username: 'owner', password: 'another-pass' })).status).toBe(
+      409,
+    );
+    expect((await http().post('/api/auth/register').send({ username: 'shorty', password: '1234' })).status).toBe(400);
+  });
+
+  it('keeps each account to its own tasks', async () => {
+    const mine = (await authed.post('/api/tasks', { title: 'ของ owner' })).body as Task;
+    const other = await register({ username: 'friend', password: 'friend-pass' });
+
+    expect((await http().get('/api/tasks').set('cookie', other)).body).toEqual([]);
+    expect((await http().post(`/api/tasks/${mine.id}/complete`).set('cookie', other)).status).toBe(404);
+    expect((await http().delete(`/api/tasks/${mine.id}`).set('cookie', other)).status).toBe(404);
+    expect((await openTasks()).map((t) => t.id)).toEqual([mine.id]);
   });
 });
 

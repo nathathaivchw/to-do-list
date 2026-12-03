@@ -17,7 +17,6 @@
 
 1. New > Blueprint แล้วเลือก repo นี้ Render จะอ่าน `render.yaml` เอง
 2. ใส่ค่าที่ระบบถามหา:
-   - `APP_PASSWORD`: รหัสผ่านที่จะใช้ล็อกอิน
    - `MONGODB_URI`: connection string จากขั้นที่ 2
    - `APP_URL`: ใส่ไว้ก่อน แล้วค่อยแก้เป็น URL จริงของ Vercel หลังขั้นที่ 4
    - `LINE_*`: เว้นว่างไว้ก่อนได้ (ขั้นที่ 5)

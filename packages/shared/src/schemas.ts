@@ -84,5 +84,12 @@ export const TemplateInput = z.object({
 });
 export type TemplateInput = z.input<typeof TemplateInput>;
 
-export const LoginInput = z.object({ password: z.string().min(1) });
+export const USERNAME_RULE = 'ชื่อผู้ใช้ใช้ได้ a-z 0-9 _ . ยาว 3–32 ตัว';
+export const PASSWORD_RULE = 'รหัสผ่านอย่างน้อย 8 ตัว';
+const Username = z.string().trim().toLowerCase().regex(/^[a-z0-9_.]{3,32}$/, USERNAME_RULE);
+
+export const LoginInput = z.object({ username: Username, password: z.string().min(1).max(200) });
 export type LoginInput = z.infer<typeof LoginInput>;
+
+export const RegisterInput = z.object({ username: Username, password: z.string().min(8, PASSWORD_RULE).max(200) });
+export type RegisterInput = z.infer<typeof RegisterInput>;

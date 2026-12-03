@@ -1,45 +1,73 @@
 'use client';
 
 import { EyeIcon, EyeOffIcon, ListChecksIcon, Loader2Icon } from 'lucide-react';
+import { PASSWORD_RULE, USERNAME_RULE } from '@todo/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Mascot } from '@/components/mascot';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api';
 import { useDelayedFlag } from '@/lib/use-delayed-flag';
 import { cn } from '@/lib/utils';
 
-const ERRORS: Record<number, string> = {
-  401: 'รหัสผ่านไม่ถูกต้อง',
-  429: 'ลองผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่',
+type Mode = 'login' | 'register';
+
+const ERRORS: Record<Mode, Record<number, string>> = {
+  login: {
+    400: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',
+    401: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',
+    429: 'ลองผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่',
+  },
+  register: {
+    400: `${USERNAME_RULE} และ${PASSWORD_RULE}`,
+    409: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว',
+  },
+};
+const COPY: Record<Mode, { submit: string; pending: string; switchText: string; switchAction: string }> = {
+  login: { submit: 'เข้าสู่ระบบ', pending: 'กำลังเข้าสู่ระบบ…', switchText: 'ยังไม่มีบัญชี?', switchAction: 'สมัครสมาชิก' },
+  register: { submit: 'สมัครสมาชิก', pending: 'กำลังสมัคร…', switchText: 'มีบัญชีแล้ว?', switchAction: 'เข้าสู่ระบบ' },
 };
 const WAKING_AFTER_MS = 3000;
+const FIELD =
+  'h-12 w-full rounded-xl border border-transparent bg-muted px-4 text-base outline-none transition placeholder:text-muted-foreground focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20';
 
 export default function LoginPage() {
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>('login');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/me').then((res) => res.ok && router.replace('/'), () => {});
+    fetch('/api/auth/me').then(
+      (res) => res.ok && router.replace('/'),
+      () => {},
+    );
   }, [router]);
 
   const slow = useDelayedFlag(pending, WAKING_AFTER_MS);
+  const copy = COPY[mode];
+
+  function switchMode() {
+    setMode((m) => (m === 'login' ? 'register' : 'login'));
+    setError(null);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setPending(true);
     setError(null);
     try {
-      await api('/auth/login', { method: 'POST', body: { password } });
+      await api(`/auth/${mode}`, { method: 'POST', body: { username, password } });
       router.replace('/');
     } catch (err) {
-      setError((err instanceof ApiError && ERRORS[err.status]) || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง');
+      setError((err instanceof ApiError && ERRORS[mode][err.status]) || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง');
       setPending(false);
       setPassword('');
-      input.current?.focus();
+      passwordInput.current?.focus();
     }
   }
 
@@ -67,26 +95,46 @@ export default function LoginPage() {
             onSubmit={submit}
             className="flex w-full max-w-md flex-col gap-3 rounded-3xl border bg-background p-6 text-left shadow-[0_4px_24px_-8px_rgb(0_0_0/0.08)] md:p-7"
           >
+            <label htmlFor="username" className="sr-only">
+              ชื่อผู้ใช้
+            </label>
+            <input
+              id="username"
+              autoFocus
+              required
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoComplete="username"
+              placeholder="ชื่อผู้ใช้"
+              value={username}
+              aria-invalid={error !== null}
+              aria-describedby={error ? 'login-error' : mode === 'register' ? 'register-rules' : undefined}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setError(null);
+              }}
+              className={FIELD}
+            />
             <label htmlFor="password" className="sr-only">
               รหัสผ่าน
             </label>
             <div className="relative">
               <input
-                ref={input}
+                ref={passwordInput}
                 id="password"
                 type={visible ? 'text' : 'password'}
-                autoFocus
                 required
-                autoComplete="current-password"
-                placeholder="กรอกรหัสผ่านของคุณ"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                placeholder="รหัสผ่าน"
                 value={password}
                 aria-invalid={error !== null}
-                aria-describedby={error ? 'login-error' : undefined}
+                aria-describedby={error ? 'login-error' : mode === 'register' ? 'register-rules' : undefined}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError(null);
                 }}
-                className="h-12 w-full rounded-xl border border-transparent bg-muted px-4 pr-12 text-base outline-none transition placeholder:text-muted-foreground focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
+                className={cn(FIELD, 'pr-12')}
               />
               <Button
                 type="button"
@@ -99,21 +147,32 @@ export default function LoginPage() {
                 {visible ? <EyeOffIcon /> : <EyeIcon />}
               </Button>
             </div>
+            {mode === 'register' && !error && (
+              <p id="register-rules" className="px-1 text-xs text-muted-foreground">
+                {USERNAME_RULE} · {PASSWORD_RULE}
+              </p>
+            )}
             {error && (
               <p id="login-error" role="alert" className="px-1 text-sm text-destructive">
                 {error}
               </p>
             )}
-            <Button
-              type="submit"
-              disabled={pending}
-              className="h-12 rounded-xl text-base"
-            >
+            <Button type="submit" disabled={pending} className="h-12 rounded-xl text-base">
               {pending && <Loader2Icon className="animate-spin" />}
-              {pending ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
+              {pending ? copy.pending : copy.submit}
             </Button>
+            <p className="text-center text-sm text-muted-foreground">
+              {copy.switchText}{' '}
+              <button
+                type="button"
+                onClick={switchMode}
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                {copy.switchAction}
+              </button>
+            </p>
             <p className="text-center text-xs text-muted-foreground">
-              {slow ? 'กำลังปลุกเซิร์ฟเวอร์ ครั้งแรกอาจใช้เวลาสักครู่' : 'ใช้งานส่วนตัว · เข้าระบบค้างไว้ 30 วัน'}
+              {slow ? 'กำลังปลุกเซิร์ฟเวอร์ ครั้งแรกอาจใช้เวลาสักครู่' : 'เข้าระบบค้างไว้ 30 วัน'}
             </p>
           </form>
         </section>
@@ -124,38 +183,31 @@ export default function LoginPage() {
   );
 }
 
-const NOTES = [
-  { text: 'ส่งรายงาน Q3', due: 'เลย 2 วัน', className: 'top-[8%] left-[8%] -rotate-6 bg-amber-100' },
-  { text: 'จ่ายค่าเน็ต', due: 'วันนี้', className: 'top-[14%] right-[10%] rotate-3 bg-rose-100' },
-  { text: 'ประชุมลูกค้า A', due: 'พรุ่งนี้', className: 'top-[38%] left-[18%] rotate-2 bg-sky-100' },
-  { text: 'draft บทความ', due: '1/3', className: 'top-[44%] right-[6%] -rotate-3 bg-lime-100' },
-  { text: 'ต่อทะเบียนรถ', due: 'ศ. 12 ธ.ค.', className: 'bottom-[22%] left-[6%] rotate-6 bg-violet-100' },
-  { text: 'ซื้อของเข้าบ้าน', due: 'ไม่มีกำหนด', className: 'bottom-[10%] right-[16%] -rotate-2 bg-orange-100' },
-];
-
 function NotesPanel() {
   return (
     <aside
       aria-hidden
-      className="relative hidden aspect-[4/5] w-full max-w-lg justify-self-center overflow-hidden rounded-3xl bg-stone-200 lg:block"
+      className="relative hidden aspect-[4/5] w-full max-w-lg justify-self-center overflow-hidden rounded-3xl bg-sky-soft lg:block"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.6),transparent_60%)]" />
-      {NOTES.map((note) => (
-        <div
-          key={note.text}
-          className={cn(
-            'absolute flex w-44 flex-col gap-3 rounded-sm p-4 shadow-[0_8px_16px_-6px_rgb(0_0_0/0.25)]',
-            note.className,
-          )}
-        >
-          <div className="mx-auto -mt-6 h-4 w-14 rounded-sm bg-white/60" />
-          <span className="flex items-start gap-2 text-sm font-medium text-stone-800">
-            <span className="mt-0.5 size-3.5 shrink-0 rounded-[3px] border-2 border-stone-500" />
-            {note.text}
-          </span>
-          <span className="self-end text-xs text-stone-500">{note.due}</span>
-        </div>
-      ))}
+      <svg viewBox="0 0 400 500" preserveAspectRatio="none" className="absolute inset-0 size-full">
+        <ellipse cx="270" cy="90" rx="50" ry="13" fill="#f5efe3" opacity=".75" />
+        <ellipse cx="300" cy="80" rx="28" ry="11" fill="#f5efe3" opacity=".75" />
+        <ellipse cx="90" cy="60" rx="34" ry="9" fill="#f5efe3" opacity=".6" />
+        <path d="M0 300c70-50 150-56 220-30s120 24 180-10v240H0z" fill="#8fae6b" />
+        <path d="M0 380c90-36 170-30 250-4s110 10 150-4v128H0z" fill="#5b7f4f" />
+        <g fill="#466a3d">
+          <path d="M330 290l16-50 16 50z" />
+          <path d="M356 298l11-36 11 36z" />
+          <path d="M30 330l14-42 14 42z" />
+        </g>
+      </svg>
+      <Mascot kind="squirrel" decorative className="absolute top-[47%] left-[6%] size-32" />
+      <Mascot kind="fox" decorative className="absolute top-[40%] right-[6%] size-36" />
+      <Mascot
+        kind="hedgehog"
+        decorative
+        className="absolute bottom-[4%] left-1/2 size-44 -translate-x-1/2 motion-safe:animate-bob"
+      />
     </aside>
   );
 }

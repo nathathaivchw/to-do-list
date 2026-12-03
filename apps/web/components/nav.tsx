@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOutIcon } from 'lucide-react';
+import { ListChecksIcon, LogOutIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -23,26 +23,39 @@ export function Nav() {
   }
 
   return (
-    <nav className="flex items-center gap-1 border-b pb-3">
-      {LINKS.map(({ href, label }) => (
-        <Link
-          key={href}
-          href={href}
-          className={cn(
-            'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted',
-            pathname === href && 'bg-muted font-medium text-foreground',
-          )}
-        >
-          {label}
-        </Link>
-      ))}
-      <Button variant="ghost" size="icon" className="ml-auto" onClick={logout} aria-label="ออกจากระบบ">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Link href="/" className="flex items-center gap-2 text-xl font-semibold">
+        <ListChecksIcon className="size-6 text-orange-600" />
+        To-do
+      </Link>
+      <nav className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none] sm:order-none sm:ml-auto sm:w-auto">
+        {LINKS.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? 'page' : undefined}
+            className={cn(
+              'shrink-0 rounded-full px-3.5 py-1.5 text-sm text-muted-foreground hover:text-foreground',
+              pathname === href && 'bg-muted font-semibold text-foreground',
+            )}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="ml-auto rounded-full sm:ml-0"
+        onClick={logout}
+        aria-label="ออกจากระบบ"
+      >
         <LogOutIcon />
       </Button>
-    </nav>
+    </header>
   );
 }
 
 export function Page({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 pb-40 md:pb-8">{children}</main>;
+  return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-5 pb-40 md:p-8 md:pb-8">{children}</main>;
 }

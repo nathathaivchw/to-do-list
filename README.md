@@ -9,7 +9,7 @@ To-do list ส่วนตัว รายละเอียดการออ�
 ```sh
 pnpm install
 pnpm build:shared
-cp apps/api/.env.example apps/api/.env   # แล้วแก้ APP_PASSWORD กับ JWT_SECRET
+cp apps/api/.env.example apps/api/.env   # แล้วแก้ JWT_SECRET
 pnpm dev:db    # MongoDB สำหรับ dev ที่ port 27017 เก็บข้อมูลใน apps/api/.data
 pnpm dev:api   # http://localhost:4000/api
 pnpm dev:web   # http://localhost:3000

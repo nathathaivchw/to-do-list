@@ -13,7 +13,6 @@ const optional = z
 
 export const env = z
   .object({
-    APP_PASSWORD: z.string().min(1),
     JWT_SECRET: z.string().min(32),
     MONGODB_URI: z.string().min(1),
     PORT: z.coerce.number().default(4000),

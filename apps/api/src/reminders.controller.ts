@@ -13,7 +13,7 @@ import type { Model } from 'mongoose';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Public } from './auth.js';
 import { env } from './env.js';
-import { TASK, type TaskDoc, toTask } from './models.js';
+import { TASK, type TaskDoc, toTask, USER, type UserDoc } from './models.js';
 
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
 const sha256 = (s: string) => createHash('sha256').update(s).digest();
@@ -22,7 +22,10 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest();
 export class RemindersController {
   private readonly logger = new Logger(RemindersController.name);
 
-  constructor(@InjectModel(TASK) private readonly tasks: Model<TaskDoc>) {}
+  constructor(
+    @InjectModel(TASK) private readonly tasks: Model<TaskDoc>,
+    @InjectModel(USER) private readonly users: Model<UserDoc>,
+  ) {}
 
   @Public()
   @Post('run')
@@ -32,7 +35,11 @@ export class RemindersController {
       throw new ForbiddenException();
     }
 
-    const open = (await this.tasks.find({ completedAt: null }).lean<TaskDoc[]>()).map(toTask);
+    // The LINE digest belongs to the first account, the owner who set up LINE_USER_ID.
+    const owner = await this.users.findOne().sort({ createdAt: 1 }).lean<UserDoc>();
+    const open = owner
+      ? (await this.tasks.find({ userId: owner._id, completedAt: null }).lean<TaskDoc[]>()).map(toTask)
+      : [];
     const text = buildDigest(open, todayInBangkok(new Date()), env.APP_URL);
     if (dryRun === 'true') return { sent: false, text };
 

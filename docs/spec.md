@@ -37,7 +37,9 @@
 ## เทคนิค
 
 - pnpm monorepo: `apps/web` (Next.js + shadcn/ui + TanStack Query), `apps/api` (NestJS + MongoDB), `packages/shared` (zod schema + logic ล้วน)
-- ล็อกอินด้วยรหัสผ่านเดียวจาก env ได้ JWT ใน httpOnly cookie อายุ 30 วัน
+- สมัครสมาชิกด้วยชื่อผู้ใช้ + รหัสผ่าน ใครก็สมัครได้ แต่ละบัญชีเห็นแค่งาน หมวด และ template ของตัวเอง ล็อกอินแล้วได้ JWT ใน httpOnly cookie อายุ 30 วัน
+- หน้าแรกแบบ "เติมโลก": ฉากเนินเขากับตัวการ์ตูนผ้าสักหลาด (เม่นทักทาย, หมาจิ้งจอกฉลองตอนเคลียร์งานวันนี้หมด, กระรอกเตือนงานเลยกำหนด) วันต่อเนื่องและเหรียญ 6 อันคำนวณจากงานที่เสร็จล่าสุด 200 งาน ไม่มีข้อมูลเก็บเพิ่ม (`packages/shared/src/achievements.ts`)
+- บัญชีแรกที่สมัครได้ข้อมูลเดิมที่มีก่อนระบบบัญชี และเป็นบัญชีเดียวที่ได้สรุปทาง LINE (`LINE_USER_ID`)
 - Next.js rewrite `/api/*` ไปที่ API เพื่อให้ cookie อยู่โดเมนเดียวกัน
 - ใช้งานออนไลน์อย่างเดียว ใช้ optimistic update และแสดง "กำลังปลุกเซิร์ฟเวอร์…" เมื่อ request ช้า
 - Deploy ฟรีทั้งหมด: Vercel + Render free + MongoDB Atlas M0 + cron-job.org

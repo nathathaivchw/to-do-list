@@ -22,6 +22,7 @@ import {
 } from '@todo/shared';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
+import { UserId } from './auth.js';
 import { CATEGORY, type CategoryDoc, TASK, type TaskDoc, toTask } from './models.js';
 import { ObjectIdPipe, ZodPipe } from './zod.pipe.js';
 
@@ -37,12 +38,12 @@ export class TasksController {
   ) {}
 
   @Get()
-  async list(@Query('status', new ZodPipe(Status)) status: 'open' | 'done'): Promise<Task[]> {
+  async list(@UserId() userId: string, @Query('status', new ZodPipe(Status)) status: 'open' | 'done'): Promise<Task[]> {
     const docs =
       status === 'open'
-        ? await this.tasks.find({ completedAt: null }).lean<TaskDoc[]>()
+        ? await this.tasks.find({ userId, completedAt: null }).lean<TaskDoc[]>()
         : await this.tasks
-            .find({ completedAt: { $ne: null } })
+            .find({ userId, completedAt: { $ne: null } })
             .sort({ completedAt: -1 })
             .limit(DONE_LIMIT)
             .lean<TaskDoc[]>();
@@ -50,33 +51,35 @@ export class TasksController {
   }
 
   @Post()
-  async create(@Body(new ZodPipe(CreateTaskInput)) input: z.output<typeof CreateTaskInput>) {
-    await this.assertCategory(input.categoryId);
-    const doc = await this.tasks.create(input);
+  async create(@UserId() userId: string, @Body(new ZodPipe(CreateTaskInput)) input: z.output<typeof CreateTaskInput>) {
+    await this.assertCategory(userId, input.categoryId);
+    const doc = await this.tasks.create({ ...input, userId });
     return toTask(doc.toObject());
   }
 
   @Patch(':id')
   async update(
+    @UserId() userId: string,
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodPipe(UpdateTaskInput)) input: z.output<typeof UpdateTaskInput>,
   ) {
-    await this.assertCategory(input.categoryId);
-    const current = this.found(await this.tasks.findById(id).lean<TaskDoc>());
+    await this.assertCategory(userId, input.categoryId);
+    const current = this.found(await this.tasks.findOne({ _id: id, userId }).lean<TaskDoc>());
     const recurrence = input.recurrence !== undefined ? input.recurrence : current.recurrence;
     const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
     if (recurrence && !dueDate) throw new BadRequestException(RECURRENCE_NEEDS_DUE_DATE);
-    return this.found(await this.tasks.findByIdAndUpdate(id, input, AFTER).lean<TaskDoc>());
+    return this.found(await this.tasks.findOneAndUpdate({ _id: id, userId }, input, AFTER).lean<TaskDoc>());
   }
 
   @Post(':id/complete')
-  async complete(@Param('id', ObjectIdPipe) id: string) {
+  async complete(@UserId() userId: string, @Param('id', ObjectIdPipe) id: string) {
     const now = new Date();
     const task = await this.tasks
-      .findOneAndUpdate({ _id: id, completedAt: null }, { completedAt: now }, AFTER)
+      .findOneAndUpdate({ _id: id, userId, completedAt: null }, { completedAt: now }, AFTER)
       .lean<TaskDoc>();
     if (task?.recurrence && task.dueDate) {
       const next = await this.tasks.create({
+        userId,
         title: task.title,
         note: task.note,
         categoryId: task.categoryId,
@@ -86,24 +89,24 @@ export class TasksController {
       });
       await this.tasks.updateOne({ _id: id }, { spawnedTaskId: next._id });
     }
-    return this.found(await this.tasks.findById(id).lean<TaskDoc>());
+    return this.found(await this.tasks.findOne({ _id: id, userId }).lean<TaskDoc>());
   }
 
   @Post(':id/reopen')
-  async reopen(@Param('id', ObjectIdPipe) id: string) {
+  async reopen(@UserId() userId: string, @Param('id', ObjectIdPipe) id: string) {
     const before = await this.tasks
-      .findOneAndUpdate({ _id: id, completedAt: { $ne: null } }, { completedAt: null, spawnedTaskId: null })
+      .findOneAndUpdate({ _id: id, userId, completedAt: { $ne: null } }, { completedAt: null, spawnedTaskId: null })
       .lean<TaskDoc>();
     if (before?.spawnedTaskId) {
-      await this.tasks.deleteOne({ _id: before.spawnedTaskId, completedAt: null });
+      await this.tasks.deleteOne({ _id: before.spawnedTaskId, userId, completedAt: null });
     }
-    return this.found(await this.tasks.findById(id).lean<TaskDoc>());
+    return this.found(await this.tasks.findOne({ _id: id, userId }).lean<TaskDoc>());
   }
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(@Param('id', ObjectIdPipe) id: string) {
-    const { deletedCount } = await this.tasks.deleteOne({ _id: id });
+  async remove(@UserId() userId: string, @Param('id', ObjectIdPipe) id: string) {
+    const { deletedCount } = await this.tasks.deleteOne({ _id: id, userId });
     if (deletedCount === 0) throw new NotFoundException();
   }
 
@@ -112,8 +115,8 @@ export class TasksController {
     return toTask(doc);
   }
 
-  private async assertCategory(categoryId: string | null | undefined) {
-    if (categoryId && !(await this.categories.exists({ _id: categoryId }))) {
+  private async assertCategory(userId: string, categoryId: string | null | undefined) {
+    if (categoryId && !(await this.categories.exists({ _id: categoryId, userId }))) {
       throw new BadRequestException('category not found');
     }
   }
