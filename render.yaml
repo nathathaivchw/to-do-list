@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: todo-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npx --yes pnpm@12.26.0 install --frozen-lockfile --filter "@todo/api..." && npx --yes pnpm@12.26.0 --filter @todo/shared build && npx --yes pnpm@12.26.0 --filter @todo/api build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: APP_PASSWORD
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: LINE_CHANNEL_ACCESS_TOKEN
+        sync: false
+      - key: LINE_USER_ID
+        sync: false

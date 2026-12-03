@@ -1,0 +1,13 @@
+{
+  "name": "to-do-list",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "build:shared": "pnpm --filter @todo/shared build",
+    "dev:db": "pnpm --filter @todo/api dev:db",
+    "dev:api": "pnpm --filter @todo/api dev",
+    "dev:web": "pnpm --filter @todo/web dev",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build"
+  }
+}
